@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>南崁高中實驗室安全衛生教育訓練網站｜闖關版</title>
+
+  <!-- 預先建立外部資源與 Google Apps Script 連線，縮短首次登入與載入延遲 -->
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin />
+  <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://script.google.com" crossorigin />
+  <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin />
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome -->
@@ -20,7 +29,7 @@
           }
         }
       }
-    }
+    };
   </script>
   <style>
     body {
@@ -32,6 +41,7 @@
     .glass-card {
       background: rgba(255, 255, 255, 0.94);
       backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       border: 2px solid rgba(255, 255, 255, 0.9);
       box-shadow: 0 10px 30px -10px rgba(2, 132, 199, 0.18);
     }
@@ -46,25 +56,50 @@
       cursor: not-allowed;
       filter: grayscale(0.35);
     }
-    .flip-card { perspective: 1000px; cursor: pointer; }
+    .flip-card {
+      perspective: 1000px;
+      cursor: pointer;
+    }
     .flip-card-inner {
-      position: relative; width: 100%; height: 100%;
-      transition: transform 0.55s; transform-style: preserve-3d;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.55s;
+      transform-style: preserve-3d;
+      will-change: transform;
     }
-    .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
     .flip-card-front, .flip-card-back {
-      position: absolute; inset: 0; backface-visibility: hidden;
-      border-radius: 1rem; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; padding: 1rem;
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
     }
-    .flip-card-back { transform: rotateY(180deg); }
+    .flip-card-back {
+      transform: rotateY(180deg);
+    }
     @keyframes popIn {
-      0% { transform: scale(0.88); opacity: 0; }
+      0% { transform: scale(0.92); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .pop-in { animation: popIn 0.35s ease-out forwards; }
-    .hotspot { cursor: pointer; transition: transform 0.2s; }
-    .hotspot:hover { transform: scale(1.12); }
+    .pop-in {
+      animation: popIn 0.28s ease-out forwards;
+    }
+    .hotspot {
+      cursor: pointer;
+      transition: transform 0.18s;
+    }
+    .hotspot:hover {
+      transform: scale(1.06);
+    }
     .pulse-ring {
       animation: pulse 2s infinite;
     }
@@ -73,6 +108,16 @@
       70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
       100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
 <body class="text-slate-800 pb-16">
@@ -80,7 +125,7 @@
   <!-- ======【系統設定區 - 後續更換試算表與 GAS 請修改 script 內的 CONFIG】====== -->
 
   <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-4 border-sky-400 shadow-md">
+  <header class="sticky top-0 z-40 bg-white/92 backdrop-blur-md border-b-4 border-sky-400 shadow-md">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-emerald-500 text-white flex items-center justify-center text-2xl shadow-lg">
@@ -101,7 +146,7 @@
           <i class="fa-solid fa-user-check"></i>
           <span id="userBadgeText">尚未登入身分</span>
         </div>
-        <button onclick="toggleSound()" id="soundBtn" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-sm border-2 border-amber-300 transition flex items-center gap-1.5">
+        <button type="button" onclick="toggleSound()" id="soundBtn" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-sm border-2 border-amber-300 transition flex items-center gap-1.5">
           <i class="fa-solid fa-volume-high" id="soundIcon"></i>
           <span id="soundLabel">音效：開</span>
         </button>
@@ -111,16 +156,16 @@
     <!-- Main Tabs (Stage Navigation) -->
     <nav class="max-w-7xl mx-auto px-4 pb-3 space-y-2.5">
       <div class="flex gap-2 overflow-x-auto no-scrollbar">
-        <button onclick="switchTab('home')" data-tab="home" id="nav-home" class="tab-btn active whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-base bg-sky-100 text-sky-800 transition flex items-center gap-2">
+        <button type="button" onclick="switchTab('home')" data-tab="home" id="nav-home" class="tab-btn active whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-base bg-sky-100 text-sky-800 transition flex items-center gap-2">
           <i class="fa-solid fa-map-location-dot" id="icon-home"></i> 關卡 0：登入與地圖
         </button>
-        <button onclick="switchTab('lessons')" data-tab="lessons" id="nav-lessons" class="tab-btn locked whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-base bg-sky-100 text-sky-800 transition flex items-center gap-2">
+        <button type="button" onclick="switchTab('lessons')" data-tab="lessons" id="nav-lessons" class="tab-btn locked whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-base bg-sky-100 text-sky-800 transition flex items-center gap-2">
           <i class="fa-solid fa-lock" id="icon-lessons"></i> 第 1 關：互動教材
         </button>
-        <button onclick="switchTab('games')" data-tab="games" id="nav-games" class="tab-btn locked whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-base bg-sky-100 text-sky-800 transition flex items-center gap-2">
+        <button type="button" onclick="switchTab('games')" data-tab="games" id="nav-games" class="tab-btn locked whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-base bg-sky-100 text-sky-800 transition flex items-center gap-2">
           <i class="fa-solid fa-lock" id="icon-games"></i> 第 2 關：遊戲練習
         </button>
-        <button onclick="switchTab('quiz')" data-tab="quiz" id="nav-quiz" class="tab-btn locked whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-base bg-sky-100 text-sky-800 transition flex items-center gap-2">
+        <button type="button" onclick="switchTab('quiz')" data-tab="quiz" id="nav-quiz" class="tab-btn locked whitespace-nowrap px-4 py-2.5 rounded-xl font-bold text-base bg-sky-100 text-sky-800 transition flex items-center gap-2">
           <i class="fa-solid fa-lock" id="icon-quiz"></i> 第 3 關：10題測驗
         </button>
       </div>
@@ -129,7 +174,7 @@
       <div class="flex items-center gap-3 bg-sky-50/90 border border-sky-200 rounded-xl px-3 py-1.5">
         <span class="text-xs sm:text-sm font-black text-sky-900 whitespace-nowrap flex items-center gap-1.5">
           <i class="fa-solid fa-flag-checkered text-emerald-500"></i>
-          整體闖關進度：<span id="overallProgressLabel" class="text-sky-600">0%</span>
+          整體闖關進度：<span id="overallProgressLabel" class="text-sky-600 tabular-nums">0%</span>
         </span>
         <div class="flex-1 h-3 bg-sky-200/80 rounded-full overflow-hidden">
           <div id="overallProgressBar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-400 to-emerald-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
@@ -140,6 +185,17 @@
   </header>
 
   <main class="max-w-7xl mx-auto px-4 pt-6 space-y-6">
+
+    <!-- 待補送成績提示橫幅（防斷線/重新整理遺失） -->
+    <div id="pendingSubmitBanner" class="hidden p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-900 shadow-md flex flex-wrap items-center justify-between gap-3 pop-in">
+      <div class="flex items-center gap-2.5 font-bold text-sm sm:text-base">
+        <i class="fa-solid fa-triangle-exclamation text-rose-600 text-xl"></i>
+        <span id="pendingSubmitBannerText">偵測到一筆尚未確認寫入試算表的過關成績，已暫存於本機。</span>
+      </div>
+      <button type="button" id="pendingBannerRetryBtn" onclick="submitToGoogleSheet(true)" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-black text-sm shadow transition flex items-center gap-1.5">
+        <i class="fa-solid fa-cloud-arrow-up"></i> 立即補送成績
+      </button>
+    </div>
 
     <!-- ==================== SECTION 0: HOME / LOGIN ==================== -->
     <section id="tab-home" class="tab-panel space-y-6 pop-in">
@@ -156,14 +212,14 @@
             請先完成<strong>關卡 0：身分登入</strong>，即可依序解鎖「<strong>互動教材 → 遊戲練習 → 10題測驗</strong>」，測驗達 <strong>80 分</strong>即可完成本次訓練！
           </p>
           <div class="flex flex-wrap gap-3 pt-2">
-            <button onclick="goToNextStage()" id="heroActionBtn" class="px-6 py-3 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-black text-lg shadow-lg transition flex items-center gap-2">
+            <button type="button" onclick="goToNextStage()" id="heroActionBtn" class="px-6 py-3 rounded-2xl bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-black text-lg shadow-lg transition flex items-center gap-2">
               <i class="fa-solid fa-play"></i> <span id="heroActionText">前往下方登入身分</span>
             </button>
           </div>
         </div>
         <!-- Inline SVG Lab Illustration -->
         <div class="w-full max-w-sm bg-white/15 rounded-3xl p-5 backdrop-blur-sm border border-white/30 flex items-center justify-center">
-          <svg viewBox="0 0 280 200" class="w-full h-auto drop-shadow-lg">
+          <svg viewBox="0 0 280 200" class="w-full h-auto drop-shadow-lg" aria-hidden="true">
             <rect x="20" y="150" width="240" height="14" rx="7" fill="#0f172a" opacity="0.25"/>
             <rect x="35" y="138" width="210" height="14" rx="4" fill="#f8fafc"/>
             <path d="M85 60 L105 60 L105 88 L128 134 C130 137 127 140 123 140 L67 140 C63 140 60 137 62 134 L85 88 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="4"/>
@@ -201,16 +257,16 @@
 
         <form id="identityForm" onsubmit="saveIdentity(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
           <div id="classField">
-            <label class="block text-base font-bold text-slate-700 mb-1.5">班級 <span class="text-red-500">*</span></label>
-            <input type="text" id="inputClass" placeholder="例如：101" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none text-lg font-medium" />
+            <label for="inputClass" class="block text-base font-bold text-slate-700 mb-1.5">班級 <span class="text-red-500">*</span></label>
+            <input type="text" id="inputClass" placeholder="例如：101" autocomplete="off" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none text-lg font-medium" />
           </div>
           <div id="seatField">
-            <label class="block text-base font-bold text-slate-700 mb-1.5">座號 <span class="text-red-500">*</span></label>
-            <input type="number" id="inputSeat" min="1" max="60" placeholder="例如：15" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none text-lg font-medium" />
+            <label for="inputSeat" class="block text-base font-bold text-slate-700 mb-1.5">座號 <span class="text-red-500">*</span></label>
+            <input type="number" id="inputSeat" min="1" max="60" inputmode="numeric" placeholder="例如：15" autocomplete="off" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none text-lg font-medium" />
           </div>
           <div id="nameField" class="md:col-span-1">
-            <label class="block text-base font-bold text-slate-700 mb-1.5">姓名 <span class="text-red-500">*</span></label>
-            <input type="text" id="inputName" required placeholder="請輸入真實姓名" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none text-lg font-medium" />
+            <label for="inputName" class="block text-base font-bold text-slate-700 mb-1.5">姓名 <span class="text-red-500">*</span></label>
+            <input type="text" id="inputName" required placeholder="請輸入真實姓名" autocomplete="off" class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 focus:border-sky-500 focus:outline-none text-lg font-medium" />
           </div>
           <div>
             <button type="submit" id="loginSubmitBtn" class="w-full py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow-lg transition flex items-center justify-center gap-2">
@@ -222,7 +278,7 @@
           <div class="flex items-center gap-2">
             <i class="fa-solid fa-circle-check"></i> <span id="identityStatusText"></span>
           </div>
-          <button onclick="switchTab('lessons')" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm transition">
+          <button type="button" onclick="switchTab('lessons')" class="px-4 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm transition">
             前往第 1 關 <i class="fa-solid fa-arrow-right"></i>
           </button>
         </div>
@@ -232,19 +288,19 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div onclick="switchTab('lessons')" class="cursor-pointer glass-card rounded-2xl p-5 text-center border-b-4 border-sky-500 hover:scale-[1.02] transition" id="card-stage1">
           <div class="text-sm font-black text-sky-700 mb-1" id="badge-stage1"><i class="fa-solid fa-lock"></i> 未解鎖</div>
-          <div class="text-2xl font-black text-sky-600" id="statLessons">0 / 4</div>
+          <div class="text-2xl font-black text-sky-600 tabular-nums" id="statLessons">0 / 4</div>
           <div class="text-slate-700 font-bold mt-1">第 1 關：互動教材</div>
           <div class="text-xs text-slate-500 mt-1">依序完成單元一～四</div>
         </div>
         <div onclick="switchTab('games')" class="cursor-pointer glass-card rounded-2xl p-5 text-center border-b-4 border-orange-500 hover:scale-[1.02] transition" id="card-stage2">
           <div class="text-sm font-black text-slate-500 mb-1" id="badge-stage2"><i class="fa-solid fa-lock"></i> 未解鎖</div>
-          <div class="text-2xl font-black text-orange-500" id="statGames">0 / 4</div>
+          <div class="text-2xl font-black text-orange-500 tabular-nums" id="statGames">0 / 4</div>
           <div class="text-slate-700 font-bold mt-1">第 2 關：遊戲練習</div>
           <div class="text-xs text-slate-500 mt-1">依序通關 4 款遊戲</div>
         </div>
         <div onclick="switchTab('quiz')" class="cursor-pointer glass-card rounded-2xl p-5 text-center border-b-4 border-emerald-500 hover:scale-[1.02] transition" id="card-stage3">
           <div class="text-sm font-black text-slate-500 mb-1" id="badge-stage3"><i class="fa-solid fa-lock"></i> 未解鎖</div>
-          <div class="text-2xl font-black text-emerald-600" id="statQuiz">未作答</div>
+          <div class="text-2xl font-black text-emerald-600 tabular-nums" id="statQuiz">未作答</div>
           <div class="text-slate-700 font-bold mt-1">第 3 關：10題測驗</div>
           <div class="text-xs text-slate-500 mt-1">需達 80 分以上才算過關</div>
         </div>
@@ -261,26 +317,26 @@
             </h2>
             <p class="text-slate-600 mt-1">請依序閱讀「單元一 → 單元二 → 單元三 → 單元四」，每完成一個單元即解鎖下一個，全部完成後解鎖第 2 關！</p>
           </div>
-          <span class="px-4 py-2 rounded-full bg-sky-100 text-sky-800 font-black text-base">
+          <span class="px-4 py-2 rounded-full bg-sky-100 text-sky-800 font-black text-base tabular-nums">
             本關進度：<span id="lessonProgressText">0%</span>
           </span>
         </div>
 
         <!-- Unit Selector Buttons -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-          <button onclick="showUnit(1)" id="unitBtn1" class="unit-btn p-3.5 rounded-2xl font-bold text-left border-2 border-sky-500 bg-sky-500 text-white transition">
+          <button type="button" onclick="showUnit(1)" id="unitBtn1" class="unit-btn p-3.5 rounded-2xl font-bold text-left border-2 border-sky-500 bg-sky-500 text-white transition">
             <div class="text-xs opacity-90 flex justify-between"><span>單元一・30分鐘</span><span id="unitIcon1"></span></div>
             <div class="text-base mt-0.5">法規與實驗室守則</div>
           </button>
-          <button onclick="showUnit(2)" id="unitBtn2" class="unit-btn sub-locked p-3.5 rounded-2xl font-bold text-left border-2 border-slate-200 bg-white text-slate-700 transition">
+          <button type="button" onclick="showUnit(2)" id="unitBtn2" class="unit-btn sub-locked p-3.5 rounded-2xl font-bold text-left border-2 border-slate-200 bg-white text-slate-700 transition">
             <div class="text-xs text-slate-500 flex justify-between"><span>單元二・30分鐘</span><span id="unitIcon2"><i class="fa-solid fa-lock"></i></span></div>
             <div class="text-base mt-0.5">PPE 與 GHS 危害通識</div>
           </button>
-          <button onclick="showUnit(3)" id="unitBtn3" class="unit-btn sub-locked p-3.5 rounded-2xl font-bold text-left border-2 border-slate-200 bg-white text-slate-700 transition">
+          <button type="button" onclick="showUnit(3)" id="unitBtn3" class="unit-btn sub-locked p-3.5 rounded-2xl font-bold text-left border-2 border-slate-200 bg-white text-slate-700 transition">
             <div class="text-xs text-slate-500 flex justify-between"><span>單元三・30分鐘</span><span id="unitIcon3"><i class="fa-solid fa-lock"></i></span></div>
             <div class="text-base mt-0.5">常見危害辨識防範</div>
           </button>
-          <button onclick="showUnit(4)" id="unitBtn4" class="unit-btn sub-locked p-3.5 rounded-2xl font-bold text-left border-2 border-slate-200 bg-white text-slate-700 transition">
+          <button type="button" onclick="showUnit(4)" id="unitBtn4" class="unit-btn sub-locked p-3.5 rounded-2xl font-bold text-left border-2 border-slate-200 bg-white text-slate-700 transition">
             <div class="text-xs text-slate-500 flex justify-between"><span>單元四・30分鐘</span><span id="unitIcon4"><i class="fa-solid fa-lock"></i></span></div>
             <div class="text-base mt-0.5">緊急應變與廢棄物</div>
           </button>
@@ -336,7 +392,7 @@
             </div>
           </div>
 
-          <button onclick="completeUnit(1)" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl shadow-lg transition">
+          <button type="button" onclick="completeUnit(1)" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl shadow-lg transition">
             <i class="fa-solid fa-circle-check"></i> 完成【單元一】並解鎖【單元二】
           </button>
         </div>
@@ -374,7 +430,7 @@
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mt-4" id="ghsFlipGrid"></div>
           </div>
 
-          <button onclick="completeUnit(2)" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl shadow-lg transition">
+          <button type="button" onclick="completeUnit(2)" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl shadow-lg transition">
             <i class="fa-solid fa-circle-check"></i> 完成【單元二】並解鎖【單元三】
           </button>
         </div>
@@ -411,7 +467,7 @@
               </ul>
             </div>
           </div>
-          <button onclick="completeUnit(3)" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl shadow-lg transition">
+          <button type="button" onclick="completeUnit(3)" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl shadow-lg transition">
             <i class="fa-solid fa-circle-check"></i> 完成【單元三】並解鎖【單元四】
           </button>
         </div>
@@ -450,7 +506,7 @@
             </div>
             <p class="mt-3 text-sm font-bold text-rose-600">※ 廢液桶須置於「防漏托盤」內，貼妥標籤，且液面高度不得超過總容量「八分滿」！</p>
           </div>
-          <button onclick="completeUnit(4)" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl shadow-lg transition">
+          <button type="button" onclick="completeUnit(4)" class="w-full py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl shadow-lg transition">
             <i class="fa-solid fa-trophy"></i> 完成【單元四】並解鎖【第 2 關：遊戲練習】
           </button>
         </div>
@@ -467,23 +523,23 @@
             </h2>
             <p class="text-slate-600 mt-1">請依序挑戰「找碴 → 翻牌 → PPE → 滅火器排序」4 款遊戲，全部過關後即解鎖【第 3 關：10題正式測驗】！</p>
           </div>
-          <span class="px-4 py-2 rounded-full bg-orange-100 text-orange-800 font-black text-base">
+          <span class="px-4 py-2 rounded-full bg-orange-100 text-orange-800 font-black text-base tabular-nums">
             本關進度：<span id="gameProgressText">0 / 4</span>
           </span>
         </div>
 
         <!-- Game Selector -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-          <button onclick="showGame(1)" id="gameBtn1" class="game-btn p-4 rounded-2xl font-black text-base bg-orange-500 text-white shadow transition flex items-center justify-center gap-1.5">
+          <button type="button" onclick="showGame(1)" id="gameBtn1" class="game-btn p-4 rounded-2xl font-black text-base bg-orange-500 text-white shadow transition flex items-center justify-center gap-1.5">
             <span>🔍 1. 大家來找碴</span> <span id="gameIcon1"></span>
           </button>
-          <button onclick="showGame(2)" id="gameBtn2" class="game-btn sub-locked p-4 rounded-2xl font-black text-base bg-orange-100 text-orange-800 transition flex items-center justify-center gap-1.5">
+          <button type="button" onclick="showGame(2)" id="gameBtn2" class="game-btn sub-locked p-4 rounded-2xl font-black text-base bg-orange-100 text-orange-800 transition flex items-center justify-center gap-1.5">
             <span>🃏 2. GHS 翻牌</span> <span id="gameIcon2"><i class="fa-solid fa-lock"></i></span>
           </button>
-          <button onclick="showGame(3)" id="gameBtn3" class="game-btn sub-locked p-4 rounded-2xl font-black text-base bg-orange-100 text-orange-800 transition flex items-center justify-center gap-1.5">
+          <button type="button" onclick="showGame(3)" id="gameBtn3" class="game-btn sub-locked p-4 rounded-2xl font-black text-base bg-orange-100 text-orange-800 transition flex items-center justify-center gap-1.5">
             <span>🥽 3. PPE 挑戰</span> <span id="gameIcon3"><i class="fa-solid fa-lock"></i></span>
           </button>
-          <button onclick="showGame(4)" id="gameBtn4" class="game-btn sub-locked p-4 rounded-2xl font-black text-base bg-orange-100 text-orange-800 transition flex items-center justify-center gap-1.5">
+          <button type="button" onclick="showGame(4)" id="gameBtn4" class="game-btn sub-locked p-4 rounded-2xl font-black text-base bg-orange-100 text-orange-800 transition flex items-center justify-center gap-1.5">
             <span>🧯 4. 滅火排序</span> <span id="gameIcon4"><i class="fa-solid fa-lock"></i></span>
           </button>
         </div>
@@ -494,18 +550,18 @@
             <div class="font-bold text-orange-900">
               任務：請在下方的實驗室情境中，點擊找出 <strong>6 個違規行為</strong>！
             </div>
-            <div class="font-black text-xl text-orange-600">
+            <div class="font-black text-xl text-orange-600 tabular-nums">
               已找到：<span id="hazardCount">0</span> / 6
             </div>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-3 gap-4" id="hazardGrid"></div>
           <div id="hazardFeedback" class="hidden p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 font-bold text-lg flex flex-wrap items-center justify-between gap-2">
             <span id="hazardFeedbackText"></span>
-            <button id="nextGameBtn1" onclick="showGame(2)" class="hidden px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-sm">
+            <button type="button" id="nextGameBtn1" onclick="showGame(2)" class="hidden px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-sm">
               前往遊戲 2 <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>
-          <button onclick="initHazardGame()" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700">
+          <button type="button" onclick="initHazardGame()" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700">
             <i class="fa-solid fa-rotate-right"></i> 重新遊玩
           </button>
         </div>
@@ -514,18 +570,18 @@
         <div id="gamePanel2" class="game-panel hidden space-y-4">
           <div class="flex flex-wrap justify-between items-center bg-sky-50 p-4 rounded-2xl border-2 border-sky-200">
             <div class="font-bold text-sky-900">任務：點擊卡片翻面，將「GHS 圖示」與「正確中文名稱」配對！</div>
-            <div class="font-black text-lg text-sky-700">
+            <div class="font-black text-lg text-sky-700 tabular-nums">
               配對：<span id="matchPairs">0</span> / 6｜步數：<span id="matchMoves">0</span>
             </div>
           </div>
           <div class="grid grid-cols-3 md:grid-cols-4 gap-3" id="memoryGrid"></div>
           <div id="memoryNextBox" class="hidden p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 text-emerald-900 font-bold flex flex-wrap items-center justify-between gap-2">
             <span>🎉 恭喜完成 GHS 配對！已解鎖【遊戲 3：PPE 防護具大挑戰】</span>
-            <button onclick="showGame(3)" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-sm">
+            <button type="button" onclick="showGame(3)" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-sm">
               前往遊戲 3 <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>
-          <button onclick="initMemoryGame()" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700">
+          <button type="button" onclick="initMemoryGame()" class="px-5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700">
             <i class="fa-solid fa-rotate-right"></i> 重新洗牌
           </button>
         </div>
@@ -533,21 +589,21 @@
         <!-- GAME 3: PPE Challenge -->
         <div id="gamePanel3" class="game-panel hidden space-y-4">
           <div class="bg-emerald-50 p-5 rounded-2xl border-2 border-emerald-200">
-            <div class="text-sm font-bold text-emerald-700 mb-1">情境任務 <span id="ppeRound">1</span> / 3</div>
+            <div class="text-sm font-bold text-emerald-700 mb-1 tabular-nums">情境任務 <span id="ppeRound">1</span> / 3</div>
             <div id="ppeScenario" class="text-xl font-black text-emerald-950"></div>
           </div>
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3" id="ppeOptions"></div>
           <div class="flex flex-wrap gap-3">
-            <button onclick="checkPPE()" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow">
+            <button type="button" onclick="checkPPE()" class="px-6 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg shadow">
               <i class="fa-solid fa-check"></i> 確認穿戴組合
             </button>
-            <button onclick="initPPEGame()" class="px-5 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700">
+            <button type="button" onclick="initPPEGame()" class="px-5 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700">
               <i class="fa-solid fa-rotate-right"></i> 重新挑戰
             </button>
           </div>
           <div id="ppeFeedback" class="hidden p-4 rounded-2xl font-bold text-lg flex flex-wrap items-center justify-between gap-2">
             <span id="ppeFeedbackText"></span>
-            <button id="nextGameBtn3" onclick="showGame(4)" class="hidden px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-sm">
+            <button type="button" id="nextGameBtn3" onclick="showGame(4)" class="hidden px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-black text-sm">
               前往遊戲 4 <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>
@@ -564,16 +620,16 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3" id="seqPool"></div>
           <div class="flex flex-wrap gap-3">
-            <button onclick="checkSequence()" class="px-6 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-black text-lg shadow">
+            <button type="button" onclick="checkSequence()" class="px-6 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white font-black text-lg shadow">
               <i class="fa-solid fa-check-double"></i> 檢查順序
             </button>
-            <button onclick="initSequenceGame()" class="px-5 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700">
+            <button type="button" onclick="initSequenceGame()" class="px-5 py-3 rounded-xl bg-slate-200 hover:bg-slate-300 font-bold text-slate-700">
               <i class="fa-solid fa-rotate-right"></i> 重排一次
             </button>
           </div>
           <div id="seqFeedback" class="hidden p-4 rounded-2xl font-bold text-lg flex flex-wrap items-center justify-between gap-2">
             <span id="seqFeedbackText"></span>
-            <button id="nextStageQuizBtn" onclick="switchTab('quiz')" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow pulse-ring">
+            <button type="button" id="nextStageQuizBtn" onclick="switchTab('quiz')" class="hidden px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow pulse-ring">
               前往第 3 關：10題測驗 <i class="fa-solid fa-arrow-right"></i>
             </button>
           </div>
@@ -653,10 +709,10 @@
       <h3 class="text-xl font-black text-sky-900 flex items-center gap-2" id="msgModalTitle">系統提示</h3>
       <p class="text-slate-700 text-base leading-relaxed" id="msgModalBody"></p>
       <div class="flex justify-end gap-2" id="msgModalActions">
-        <button id="msgModalLogoutBtn" onclick="closeMsgModal(); logoutAndReturnToLogin();" class="hidden px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black transition flex items-center gap-1.5">
+        <button type="button" id="msgModalLogoutBtn" onclick="closeMsgModal(); logoutAndReturnToLogin();" class="hidden px-5 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-black transition flex items-center gap-1.5">
           <i class="fa-solid fa-right-from-bracket"></i> 登出
         </button>
-        <button id="msgModalCloseBtn" onclick="closeMsgModal()" class="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black transition">知道了</button>
+        <button type="button" id="msgModalCloseBtn" onclick="closeMsgModal()" class="px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-black transition">知道了</button>
       </div>
     </div>
   </div>
@@ -671,7 +727,7 @@
         <button type="button" onclick="closeImportModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-black leading-none">&times;</button>
       </div>
       <p class="text-sm text-slate-600 leading-relaxed">
-        支援每行一題的逗號分隔格式：<br />
+        支援每行一題的逗號分隔格式（含引號包住逗號）：<br />
         <code class="bg-slate-100 px-2 py-0.5 rounded text-purple-700 font-bold">題目,選項A,選項B,選項C,選項D,正確答案(A/B/C/D)</code><br />
         亦支援貼上 JSON 陣列格式（<code>[{"q":"...","opts":["..."],"ans":0}]</code>）。
       </p>
@@ -764,18 +820,97 @@
       TARGET_SHEET_NAME: "記錄",
       ROSTER_SHEET_NAME: "名單",
       QUESTION_SHEET_NAME: "題庫",
-      GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbwWtqW_5q4Z6qqBkq1GenidTQGLMCIaeHJnVqMIrE3mh_d6pvieobzIwjZmowvyDOda6w/exec",
+      GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbxOYM47tDQavHQk3fSF_88vKPw1Cj0Btg0eiBrSNc1MFGMjyhm3EqF_uyYzN42qmGYQ4g/exec",
       USE_LOCAL_TEST_ROSTER: false
     };
 
-    // ==================== 網路請求重試工具（含逾時控制，因應 200 人同時連線） ====================
+    // localStorage 鍵名設定
+    const STORAGE_KEY = 'nankan_lab_safety_quest_v2';
     const PENDING_SUBMISSION_KEY = 'nankan_lab_safety_pending_submit_v1';
+    const QBANK_CACHE_KEY = 'nankan_lab_qbank_cache_v1';
+
+    // ==================== 通用文字正規化與安全跳脫工具 ====================
+    /**
+     * 將全形英數符號轉為半形並清除前後空白（降低學生手機輸入全形字造成的驗證失敗與重試）
+     */
+    function toHalfWidth(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/\u3000/g, ' ')
+        .replace(/[\uFF01-\uFF5E]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+        .trim();
+    }
+
+    /**
+     * 班級與姓名正規化
+     */
+    function normalizeText(str) {
+      return toHalfWidth(str).replace(/\s+/g, '');
+    }
+
+    /**
+     * 座號正規化（移除前導 0，例如 05 -> 5；保留教師 "-"）
+     */
+    function normalizeSeat(str) {
+      const s = normalizeText(str);
+      if (s === '-' || s === '') return s;
+      return s.replace(/^0+/, '') || '0';
+    }
+
+    /**
+     * HTML 安全跳脫（防止化學題目中的 < 或 > 破壞排版或造成 XSS）
+     */
+    function escapeHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /**
+     * CSV 欄位跳脫
+     */
+    function escapeCsvField(val) {
+      const s = String(val === null || val === undefined ? '' : val);
+      if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    }
+
+    /**
+     * 產生唯一交卷識別碼（搭配後端做冪等去重，防止重試寫入重複紀錄）
+     */
+    function generateSubmissionId() {
+      try {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+      } catch (err) {
+        // 舊瀏覽器改用時間戳搭配亂數
+      }
+      return `sub_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    }
+
+    // ==================== 網路請求重試工具（含隨機抖動退避與逾時控制，因應 200 人同時連線） ====================
+    let isSubmittingGrade = false;
+    let isVerifyingLogin = false;
+
     function sleep(ms) {
       return new Promise(resolve => setTimeout(resolve, ms));
     }
 
-    async function fetchJsonWithRetry(url, options = {}, maxRetries = 3, timeoutMs = 12000) {
+    /**
+     * 具備逾時控制、隨機抖動退避 (Jittered Exponential Backoff) 與狀態回報的 JSON 請求器
+     */
+    async function fetchJsonWithRetry(url, options = {}, config = {}) {
+      const maxRetries = config.maxRetries || 3;
+      const timeoutMs = config.timeoutMs || 10000;
+      const baseDelayMs = config.baseDelayMs || 700;
+      const onRetry = typeof config.onRetry === 'function' ? config.onRetry : null;
       let lastError = null;
+
       for (let attempt = 1; attempt <= maxRetries; attempt++) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -785,9 +920,11 @@
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
           }
+          // 若 GAS 同時連線過高偶發回傳 HTML 錯誤頁，response.json() 會拋出錯誤並進入自動重試
           const data = await response.json();
           if (data && data.status === 'busy' && attempt < maxRetries) {
-            const backoff = attempt * 1200 + Math.floor(Math.random() * 1000);
+            const backoff = baseDelayMs * Math.pow(1.6, attempt - 1) + Math.floor(Math.random() * 900);
+            if (onRetry) onRetry(attempt + 1, maxRetries, 'busy');
             await sleep(backoff);
             continue;
           }
@@ -796,12 +933,37 @@
           clearTimeout(timer);
           lastError = err;
           if (attempt < maxRetries) {
-            const backoff = attempt * 1000 + Math.floor(Math.random() * 800);
+            const backoff = baseDelayMs * Math.pow(1.6, attempt - 1) + Math.floor(Math.random() * 900);
+            if (onRetry) onRetry(attempt + 1, maxRetries, 'network');
             await sleep(backoff);
           }
         }
       }
       throw lastError || new Error('Network error');
+    }
+
+    // ==================== 本機題庫快取讀取與寫入（搭配後端 qVer 版本號） ====================
+    function loadCachedQuestionBank() {
+      try {
+        const raw = localStorage.getItem(QBANK_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.qVer && Array.isArray(parsed.questions) && parsed.questions.length > 0) {
+          return parsed;
+        }
+      } catch (err) {
+        // 忽略損壞快取
+      }
+      return null;
+    }
+
+    function saveCachedQuestionBank(qVer, questions) {
+      if (!qVer || !Array.isArray(questions) || questions.length === 0) return;
+      try {
+        localStorage.setItem(QBANK_CACHE_KEY, JSON.stringify({ qVer, questions, savedAt: Date.now() }));
+      } catch (err) {
+        // 若儲存空間不足則略過本機快取
+      }
     }
 
     // ==================== 自訂訊息視窗 (取代 alert) ====================
@@ -812,6 +974,10 @@
       const closeBtn = document.getElementById('msgModalCloseBtn');
       if (options.showLogout) {
         logoutBtn.classList.remove('hidden');
+        logoutBtn.disabled = Boolean(options.logoutDisabled);
+        logoutBtn.classList.toggle('opacity-60', Boolean(options.logoutDisabled));
+        logoutBtn.classList.toggle('cursor-not-allowed', Boolean(options.logoutDisabled));
+        logoutBtn.innerHTML = options.logoutLabel || '<i class="fa-solid fa-right-from-bracket"></i> 登出';
         closeBtn.textContent = options.closeText || '留在此頁';
       } else {
         logoutBtn.classList.add('hidden');
@@ -819,26 +985,62 @@
       }
       document.getElementById('msgModal').classList.remove('hidden');
     }
+
+    function updateOpenModalLogoutState(disabled, labelHtml, bodyText) {
+      const modal = document.getElementById('msgModal');
+      if (modal.classList.contains('hidden')) return;
+      const logoutBtn = document.getElementById('msgModalLogoutBtn');
+      if (!logoutBtn.classList.contains('hidden')) {
+        logoutBtn.disabled = disabled;
+        logoutBtn.classList.toggle('opacity-60', disabled);
+        logoutBtn.classList.toggle('cursor-not-allowed', disabled);
+        if (labelHtml) logoutBtn.innerHTML = labelHtml;
+      }
+      if (bodyText) {
+        document.getElementById('msgModalBody').textContent = bodyText;
+      }
+    }
+
     function closeMsgModal() {
       document.getElementById('msgModal').classList.add('hidden');
     }
 
-    // ==================== 音效系統 (Web Audio API) ====================
+    // ==================== 音效系統 (延遲初始化 Web Audio API，加快首頁解析) ====================
     let soundEnabled = true;
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (audioCtx) return audioCtx;
+      try {
+        const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtxClass) {
+          audioCtx = new AudioCtxClass();
+        }
+      } catch (err) {
+        audioCtx = null;
+      }
+      return audioCtx;
+    }
+
     function playTone(freq, duration = 0.12, type = 'sine') {
       if (!soundEnabled) return;
-      if (audioCtx.state === 'suspended') audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        if (ctx.state === 'suspended') ctx.resume();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (err) {
+        // 音效播放失敗不影響流程
+      }
     }
     function playClick() { playTone(520, 0.07, 'triangle'); }
     function playCorrect() { playTone(523, 0.1); setTimeout(() => playTone(659, 0.12), 90); setTimeout(() => playTone(784, 0.2), 180); }
@@ -851,28 +1053,75 @@
     }
 
     // ==================== 學習歷程與闖關狀態 (localStorage) ====================
-    const STORAGE_KEY = 'nankan_lab_safety_quest_v2';
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
-      user: { role: '高一學生', className: '', seat: '', name: '', isAdmin: false },
-      lessonsCompleted: [],
-      gamesCompleted: {},
-      bestQuizScore: null,
-      lastQuizCorrect: null,
-      quizDone: false,
-      geminiLoggedIn: false,
-      aiHistory: [],
-      logs: []
-    };
+    function createDefaultState() {
+      return {
+        user: { role: '高一學生', className: '', seat: '', name: '', isAdmin: false },
+        lessonsCompleted: [],
+        gamesCompleted: {},
+        bestQuizScore: null,
+        lastQuizCorrect: null,
+        quizDone: false,
+        geminiLoggedIn: false,
+        aiHistory: [],
+        logs: []
+      };
+    }
+
+    function loadSavedState() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (parsed && typeof parsed === 'object') {
+          return { ...createDefaultState(), ...parsed };
+        }
+      } catch (err) {
+        // 儲存內容異常時重設預設狀態
+      }
+      return createDefaultState();
+    }
+
+    let state = loadSavedState();
 
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // 忽略容量限制錯誤
+      }
       updateAllUI();
     }
-    function addLog(message) {
+
+    function addLog(message, skipSave = false) {
       const time = new Date().toLocaleString('zh-TW');
       state.logs.unshift(`[${time}] ${message}`);
       if (state.logs.length > 80) state.logs.pop();
-      saveState();
+      if (!skipSave) saveState();
+    }
+
+    // ==================== 待補送成績狀態橫幅 ====================
+    function getPendingSubmission() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PENDING_SUBMISSION_KEY) || 'null');
+        if (parsed && parsed.name && typeof parsed.score === 'number') {
+          return parsed;
+        }
+      } catch (err) {
+        // 忽略損壞紀錄
+      }
+      return null;
+    }
+
+    function updatePendingSubmitBanner() {
+      const banner = document.getElementById('pendingSubmitBanner');
+      const bannerText = document.getElementById('pendingSubmitBannerText');
+      const retryBtn = document.getElementById('pendingBannerRetryBtn');
+      const pending = getPendingSubmission();
+      if (!pending || isSubmittingGrade) {
+        banner.classList.add('hidden');
+        return;
+      }
+      bannerText.textContent = `偵測到 ${pending.name}（${pending.score} 分）的過關成績尚未確認寫入試算表，已為您暫存於本機。`;
+      retryBtn.disabled = false;
+      banner.classList.remove('hidden');
     }
 
     // ==================== 闖關狀態判斷與頁籤切換 ====================
@@ -929,6 +1178,7 @@
       });
       if (tabId === 'quiz') {
         updateQuizUserBanner();
+        // 若登入時已順帶同步最新題庫，則直接使用記憶體/快取題庫，零額外請求也不重置作答進度
         loadQuestionsFromSheet(false);
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -949,12 +1199,22 @@
       switchTab('quiz');
     }
 
+    // ==================== 身分登入與驗證（單次請求同時完成驗證與題庫版本同步） ====================
     async function saveIdentity(e) {
       e.preventDefault();
-      const name = document.getElementById('inputName').value.trim();
-      const className = currentRole === 'student' ? document.getElementById('inputClass').value.trim() : '教師';
-      const seat = currentRole === 'student' ? document.getElementById('inputSeat').value.trim() : '-';
+      if (isVerifyingLogin) return;
+
+      const name = normalizeText(document.getElementById('inputName').value);
+      const className = currentRole === 'student' ? normalizeText(document.getElementById('inputClass').value) : '教師';
+      const seat = currentRole === 'student' ? normalizeSeat(document.getElementById('inputSeat').value) : '-';
       const roleLabel = currentRole === 'student' ? '高一學生' : '新進教師';
+
+      // 回填正規化後的值讓使用者確認
+      document.getElementById('inputName').value = name;
+      if (currentRole === 'student') {
+        document.getElementById('inputClass').value = className;
+        document.getElementById('inputSeat').value = seat;
+      }
 
       if (currentRole === 'student' && (!className || !seat)) {
         playWrong();
@@ -981,7 +1241,7 @@
         state.lastQuizCorrect = null;
         state.quizDone = false;
         resetQuizUI();
-        addLog(`管理員登入：新進教師 ${name}（已打通所有關卡並開啟管理員權限）`);
+        addLog(`管理員登入：新進教師 ${name}（已打通所有關卡並開啟管理員權限）`, true);
         document.getElementById('identityStatusText').textContent = `已以管理員身分登入：新進教師｜${name}（所有關卡已打通，可前往第 3 關管理題庫與匯出班級名單）。`;
         document.getElementById('identityStatus').classList.remove('hidden');
         playCorrect();
@@ -992,24 +1252,40 @@
 
       const submitBtn = document.getElementById('loginSubmitBtn');
       const originalBtnHtml = submitBtn.innerHTML;
+      isVerifyingLogin = true;
       submitBtn.disabled = true;
       submitBtn.classList.add('opacity-70', 'cursor-not-allowed');
       submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證中...';
 
       try {
-        // 正式連線至 Google 試算表 GAS 名單驗證（含自動重試與逾時保護）
+        // 附帶本機題庫版本號 clientQVer；若後端題庫有更新，將在同一次驗證回應中直接附帶新題庫（省去一半連線數）
+        const cachedBank = loadCachedQuestionBank();
         const params = new URLSearchParams({
           action: 'verify',
           sheetName: CONFIG.ROSTER_SHEET_NAME,
+          qSheetName: CONFIG.QUESTION_SHEET_NAME,
           role: roleLabel,
           className: className,
           seat: seat,
-          name: name
+          name: name,
+          clientQVer: cachedBank ? cachedBank.qVer : ''
         });
+
         const result = await fetchJsonWithRetry(`${CONFIG.GAS_WEB_APP_URL}?${params.toString()}`, {
           method: 'GET',
           redirect: 'follow'
-        }, 3, 10000);
+        }, {
+          maxRetries: 4,
+          timeoutMs: 9500,
+          baseDelayMs: 650,
+          onRetry: (nextAttempt, maxAttempts) => {
+            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 系統忙碌，重試 (${nextAttempt}/${maxAttempts})...`;
+          }
+        });
+
+        if (result && result.status === 'busy') {
+          throw new Error('Server busy');
+        }
 
         const verified = Boolean(result.verified);
         const passed = Boolean(result.passed);
@@ -1019,6 +1295,18 @@
           playWrong();
           showMessage('❌ 資料驗證失敗', '資料驗證失敗，請確認輸入是否與學校名單一致。');
           return;
+        }
+
+        // 同步後端回傳的題庫狀態（減少進入第 3 關時的額外讀取請求）
+        if (Array.isArray(result.questions) && result.questions.length > 0 && result.qVer) {
+          quizQuestions = result.questions;
+          questionBankLoaded = true;
+          saveCachedQuestionBank(result.qVer, result.questions);
+          setQuizBankStatusText(`已於登入時同步試算表題庫（共 ${quizQuestions.length} 題，每次隨機抽取 ${Math.min(10, quizQuestions.length)} 題作答）。`);
+        } else if (cachedBank && result.qVer && result.qVer === cachedBank.qVer) {
+          quizQuestions = cachedBank.questions;
+          questionBankLoaded = true;
+          setQuizBankStatusText(`已使用快取最新題庫（共 ${quizQuestions.length} 題，每次隨機抽取 ${Math.min(10, quizQuestions.length)} 題作答）。`);
         }
 
         // 若試算表「名單」標記為 ADMIN / 管理員，直接賦予完整管理員權限
@@ -1035,12 +1323,11 @@
           state.lastQuizCorrect = null;
           state.quizDone = false;
           resetQuizUI();
-          addLog(`試算表管理員登入：${roleLabel} ${name}（已打通所有關卡並開啟管理員權限）`);
+          addLog(`試算表管理員登入：${roleLabel} ${name}（已打通所有關卡並開啟管理員權限）`, true);
           document.getElementById('identityStatusText').textContent = `已以管理員身分登入：${roleLabel}｜${name}（所有關卡已打通，可前往第 3 關管理題庫與匯出班級名單）。`;
           document.getElementById('identityStatus').classList.remove('hidden');
           playCorrect();
           saveState();
-          loadQuestionsFromSheet(false);
           return;
         }
 
@@ -1058,7 +1345,7 @@
           };
           if (state.bestQuizScore === null || state.bestQuizScore < 80) state.bestQuizScore = 80;
           state.quizDone = true;
-          addLog(`通過名單驗證（試算表顯示已過關，保留關卡進度）：${txt}`);
+          addLog(`通過名單驗證（試算表顯示已過關，保留關卡進度）：${txt}`, true);
           document.getElementById('identityStatusText').textContent = `歡迎回來！${txt}（試算表顯示已過關，已為您保留全部關卡進度；第 3 關已鎖定無法重複作答）。`;
         } else {
           // 試算表未過關（或管理者已刪除「已過關」）：徹底清空進度，所有關卡都要重新過
@@ -1067,10 +1354,9 @@
           state.bestQuizScore = null;
           state.lastQuizCorrect = null;
           state.quizDone = false;
-          // 重置畫面上的教材、遊戲與測驗（含解鎖測驗按鈕）
           resetAllInteractivePanels();
           showUnit(1);
-          addLog(`通過名單驗證（試算表無過關紀錄，所有關卡重新開始）：${txt}`);
+          addLog(`通過名單驗證（試算表無過關紀錄，所有關卡重新開始）：${txt}`, true);
           document.getElementById('identityStatusText').textContent = `驗證成功！已登入：${txt}，所有關卡已重設，請從【第 1 關：互動教材】開始闖關。`;
         }
 
@@ -1079,8 +1365,9 @@
         document.getElementById('identityStatus').classList.remove('hidden');
       } catch (err) {
         playWrong();
-        showMessage('⚠️ 無法連線驗證', '目前網路忙碌或連線逾時，請稍候幾秒後再按一次「儲存並解鎖闖關」。');
+        showMessage('⚠️ 無法連線驗證', '目前同時登入人數較多或網路連線逾時，請稍候幾秒後再按一次「儲存並解鎖闖關」。');
       } finally {
+        isVerifyingLogin = false;
         submitBtn.disabled = false;
         submitBtn.classList.remove('opacity-70', 'cursor-not-allowed');
         submitBtn.innerHTML = originalBtnHtml;
@@ -1174,27 +1461,22 @@
         userBadgeText.textContent = `${state.user.role}｜${state.user.className}${state.user.seat !== '-' ? ' ' + state.user.seat + '號' : ''} ${state.user.name}${adminTag}`;
         userBadge.classList.remove('hidden');
         userBadge.classList.add('flex');
-        if (headerLogoutBtn) {
-          headerLogoutBtn.classList.remove('hidden');
-          headerLogoutBtn.classList.add('flex');
-        }
+        headerLogoutBtn.classList.remove('hidden');
+        headerLogoutBtn.classList.add('flex');
       } else {
         userBadgeText.textContent = '尚未登入身分';
         userBadge.classList.add('hidden');
         userBadge.classList.remove('flex');
-        if (headerLogoutBtn) {
-          headerLogoutBtn.classList.add('hidden');
-          headerLogoutBtn.classList.remove('flex');
-        }
+        headerLogoutBtn.classList.add('hidden');
+        headerLogoutBtn.classList.remove('flex');
       }
 
       // 管理員按鈕顯示控制（支援試算表設定的 ADMIN 帳號與內建 admin）
-      const adminImportBtn = document.getElementById('adminImportBtn');
-      const adminReloadBtn = document.getElementById('adminReloadBtn');
-      const adminExportBtn = document.getElementById('adminExportBtn');
-      if (adminImportBtn) adminImportBtn.classList.toggle('hidden', !adminMode);
-      if (adminReloadBtn) adminReloadBtn.classList.toggle('hidden', !adminMode);
-      if (adminExportBtn) adminExportBtn.classList.toggle('hidden', !adminMode);
+      document.getElementById('adminImportBtn').classList.toggle('hidden', !adminMode);
+      document.getElementById('adminReloadBtn').classList.toggle('hidden', !adminMode);
+      document.getElementById('adminExportBtn').classList.toggle('hidden', !adminMode);
+
+      updatePendingSubmitBanner();
     }
 
     function setNavState(tabId, unlocked, completed, defaultIcon) {
@@ -1224,7 +1506,7 @@
       }
     }
 
-    // ==================== 身分登入 ====================
+    // ==================== 身分角色切換 ====================
     let currentRole = 'student';
     function setRole(role) {
       playClick();
@@ -1268,7 +1550,7 @@
     function completeUnit(num) {
       if (!state.lessonsCompleted.includes(num)) {
         state.lessonsCompleted.push(num);
-        addLog(`完成教材閱讀：【單元${num}】`);
+        addLog(`完成教材閱讀：【單元${num}】`, true);
       }
       playCorrect();
       saveState();
@@ -1281,18 +1563,26 @@
       }
     }
 
-    // ==================== GHS 翻牌卡片 ====================
+    // ==================== GHS 翻牌卡片（延遲載入圖片並支援缺圖友善提示） ====================
     const ghsItems = [
-      { img: '易燃.png', name: '易燃', desc: '如酒精、丙酮，須遠離火源與高溫。' },
-      { img: '爆炸物.png', name: '爆炸物', desc: '受撞擊、摩擦或加熱可能爆炸。' },
-      { img: '腐蝕性.png', name: '腐蝕性', desc: '如濃硫酸、氫氧化鈉，會灼傷皮膚眼睛。' },
-      { img: '急毒性.png', name: '急毒性', desc: '吞食、吸入或皮膚接觸可能致命。' },
-      { img: '刺激性.png', name: '刺激性', desc: '可能引起皮膚過敏、眼睛刺激。' },
-      { img: '環境危害.png', name: '環境危害', desc: '對水生環境具毒性，嚴禁倒入水槽。' },
-      { img: '氧化性.png', name: '氧化性', desc: '如過氧化氫、硝酸，會助長燃燒。' },
-      { img: '健康危害.png', name: '健康危害', desc: '具致癌性、生殖毒性或器官危害。' },
-      { img: '加壓氣體.png', name: '加壓氣體', desc: '高壓鋼瓶，須固定直立防傾倒。' }
+      { img: '易燃.png', name: '易燃', fallbackIcon: '🔥', desc: '如酒精、丙酮，須遠離火源與高溫。' },
+      { img: '爆炸物.png', name: '爆炸物', fallbackIcon: '💥', desc: '受撞擊、摩擦或加熱可能爆炸。' },
+      { img: '腐蝕性.png', name: '腐蝕性', fallbackIcon: '🧪', desc: '如濃硫酸、氫氧化鈉，會灼傷皮膚眼睛。' },
+      { img: '急毒性.png', name: '急毒性', fallbackIcon: '☠️', desc: '吞食、吸入或皮膚接觸可能致命。' },
+      { img: '刺激性.png', name: '刺激性', fallbackIcon: '❗', desc: '可能引起皮膚過敏、眼睛刺激。' },
+      { img: '環境危害.png', name: '環境危害', fallbackIcon: '🐟', desc: '對水生環境具毒性，嚴禁倒入水槽。' },
+      { img: '氧化性.png', name: '氧化性', fallbackIcon: '⭕', desc: '如過氧化氫、硝酸，會助長燃燒。' },
+      { img: '健康危害.png', name: '健康危害', fallbackIcon: '🫁', desc: '具致癌性、生殖毒性或器官危害。' },
+      { img: '加壓氣體.png', name: '加壓氣體', fallbackIcon: '🧴', desc: '高壓鋼瓶，須固定直立防傾倒。' }
     ];
+
+    function handleGhsImgError(imgEl) {
+      imgEl.onerror = null;
+      imgEl.classList.add('hidden');
+      const fallbackEl = imgEl.nextElementSibling;
+      if (fallbackEl) fallbackEl.classList.remove('hidden');
+    }
+
     function renderGHSFlipCards() {
       const grid = document.getElementById('ghsFlipGrid');
       if (!grid) return;
@@ -1300,12 +1590,13 @@
         <div class="flip-card h-40" onclick="this.classList.toggle('flipped'); playClick();">
           <div class="flip-card-inner">
             <div class="flip-card-front bg-white border-4 border-rose-500 shadow p-2">
-              <img src="${item.img}" alt="${item.name}" class="w-20 h-20 object-contain" />
+              <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.name)}" loading="lazy" decoding="async" onerror="handleGhsImgError(this)" class="w-20 h-20 object-contain" />
+              <span class="hidden text-4xl leading-none" aria-hidden="true">${item.fallbackIcon}</span>
               <div class="text-sm font-black text-rose-700 mt-1.5">點擊翻面</div>
             </div>
             <div class="flip-card-back bg-rose-600 text-white shadow text-center">
-              <div class="font-black text-base">${item.name}</div>
-              <div class="text-xs mt-1 leading-snug">${item.desc}</div>
+              <div class="font-black text-base">${escapeHtml(item.name)}</div>
+              <div class="text-xs mt-1 leading-snug">${escapeHtml(item.desc)}</div>
             </div>
           </div>
         </div>
@@ -1349,9 +1640,9 @@
       document.getElementById('hazardFeedback').classList.add('hidden');
       document.getElementById('nextGameBtn1').classList.add('hidden');
       document.getElementById('hazardGrid').innerHTML = hazardData.map(h => `
-        <button onclick="clickHazard(${h.id}, this)" class="hotspot p-5 rounded-2xl bg-white border-4 border-amber-300 hover:border-orange-500 shadow flex flex-col items-center gap-2">
+        <button type="button" onclick="clickHazard(${h.id}, this)" class="hotspot p-5 rounded-2xl bg-white border-4 border-amber-300 hover:border-orange-500 shadow flex flex-col items-center gap-2">
           <span class="text-5xl">${h.icon}</span>
-          <span class="font-bold text-slate-700 text-base">${h.label}</span>
+          <span class="font-bold text-slate-700 text-base">${escapeHtml(h.label)}</span>
         </button>
       `).join('');
     }
@@ -1361,7 +1652,7 @@
       playCorrect();
       const item = hazardData.find(x => x.id === id);
       btn.className = 'p-5 rounded-2xl bg-emerald-100 border-4 border-emerald-500 shadow flex flex-col items-center gap-2';
-      btn.innerHTML += `<span class="text-xs font-black text-emerald-800">✅ 已找出</span>`;
+      btn.insertAdjacentHTML('beforeend', `<span class="text-xs font-black text-emerald-800">✅ 已找出</span>`);
       document.getElementById('hazardCount').textContent = foundHazards.size;
       const fb = document.getElementById('hazardFeedback');
       const fbText = document.getElementById('hazardFeedbackText');
@@ -1377,12 +1668,12 @@
 
     // Game 2: Memory Match
     const memoryPairs = [
-      { id: 'a', img: '易燃.png', name: '易燃' },
-      { id: 'b', img: '腐蝕性.png', name: '腐蝕性' },
-      { id: 'c', img: '急毒性.png', name: '急毒性' },
-      { id: 'd', img: '爆炸物.png', name: '爆炸物' },
-      { id: 'e', img: '環境危害.png', name: '環境危害' },
-      { id: 'f', img: '刺激性.png', name: '刺激性' }
+      { id: 'a', img: '易燃.png', fallbackIcon: '🔥', name: '易燃' },
+      { id: 'b', img: '腐蝕性.png', fallbackIcon: '🧪', name: '腐蝕性' },
+      { id: 'c', img: '急毒性.png', fallbackIcon: '☠️', name: '急毒性' },
+      { id: 'd', img: '爆炸物.png', fallbackIcon: '💥', name: '爆炸物' },
+      { id: 'e', img: '環境危害.png', fallbackIcon: '🐟', name: '環境危害' },
+      { id: 'f', img: '刺激性.png', fallbackIcon: '❗', name: '刺激性' }
     ];
     let flippedCards = [], matchedCount = 0, moves = 0, lockBoard = false;
     function initMemoryGame() {
@@ -1392,12 +1683,18 @@
       document.getElementById('memoryNextBox').classList.add('hidden');
       const deck = [];
       memoryPairs.forEach(p => {
-        deck.push({ key: p.id, content: `<img src="${p.img}" alt="${p.name}" class="w-16 h-16 object-contain" />` });
-        deck.push({ key: p.id, content: `<span class="text-lg font-black text-slate-900">${p.name}</span>` });
+        deck.push({
+          key: p.id,
+          content: `<img src="${escapeHtml(p.img)}" alt="${escapeHtml(p.name)}" loading="lazy" decoding="async" onerror="handleGhsImgError(this)" class="w-16 h-16 object-contain" /><span class="hidden text-4xl leading-none" aria-hidden="true">${p.fallbackIcon}</span>`
+        });
+        deck.push({
+          key: p.id,
+          content: `<span class="text-lg font-black text-slate-900">${escapeHtml(p.name)}</span>`
+        });
       });
-      deck.sort(() => Math.random() - 0.5);
-      document.getElementById('memoryGrid').innerHTML = deck.map(card => `
-        <button data-key="${card.key}" onclick="flipMemoryCard(this)" class="memory-card h-24 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-2xl shadow transition flex items-center justify-center p-2">
+      const shuffledDeck = shuffleArray(deck);
+      document.getElementById('memoryGrid').innerHTML = shuffledDeck.map(card => `
+        <button type="button" data-key="${card.key}" onclick="flipMemoryCard(this)" class="memory-card h-24 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-black text-2xl shadow transition flex items-center justify-center p-2">
           <span class="hidden-content hidden">${card.content}</span>
           <span class="cover">?</span>
         </button>
@@ -1471,9 +1768,9 @@
       document.getElementById('ppeScenario').textContent = ppeScenarios[ppeIdx].text;
       document.getElementById('ppeFeedback').classList.add('hidden');
       document.getElementById('ppeOptions').innerHTML = ppeChoices.map(c => `
-        <button onclick="togglePPE('${c.id}', this)" class="p-4 rounded-2xl bg-white border-2 border-slate-300 font-bold flex flex-col items-center gap-1 transition">
+        <button type="button" onclick="togglePPE('${c.id}', this)" class="p-4 rounded-2xl bg-white border-2 border-slate-300 font-bold flex flex-col items-center gap-1 transition">
           <span class="text-3xl">${c.icon}</span>
-          <span>${c.label}</span>
+          <span>${escapeHtml(c.label)}</span>
         </button>
       `).join('');
     }
@@ -1488,7 +1785,7 @@
       }
     }
     function checkPPE() {
-      const target = ppeScenarios[ppeIdx].correct.sort().join(',');
+      const target = [...ppeScenarios[ppeIdx].correct].sort().join(',');
       const picked = Array.from(ppeSelected).sort().join(',');
       const fb = document.getElementById('ppeFeedback');
       const fbText = document.getElementById('ppeFeedbackText');
@@ -1499,7 +1796,7 @@
         if (ppeIdx < ppeScenarios.length - 1) {
           fbText.textContent = '✅ 答對了！即將進入下一題...';
           ppeIdx++;
-          setTimeout(renderPPERound, 1100);
+          setTimeout(renderPPERound, 1000);
         } else {
           fbText.textContent = '🎉 恭喜完成全部 PPE 挑戰！已解鎖【遊戲 4：滅火與應變排序】！';
           document.getElementById('nextGameBtn3').classList.remove('hidden');
@@ -1515,25 +1812,27 @@
 
     // Game 4: Extinguisher Sequence
     const seqCorrect = ['拉：拉開安全插梢', '瞄：瞄準火源根部', '壓：用力壓下手壓柄', '掃：左右掃射火源'];
+    let seqShuffled = [];
     let seqPicked = [];
     function initSequenceGame() {
       seqPicked = [];
+      seqShuffled = shuffleArray(seqCorrect);
       document.getElementById('seqFeedback').classList.add('hidden');
       document.getElementById('nextStageQuizBtn').classList.add('hidden');
       document.getElementById('seqSelected').innerHTML = '<span class="text-slate-400 font-bold">請點擊下方按鈕排出正確順序...</span>';
-      const shuffled = [...seqCorrect].sort(() => Math.random() - 0.5);
-      document.getElementById('seqPool').innerHTML = shuffled.map(step => `
-        <button onclick="pickSeq('${step}', this)" class="p-4 rounded-2xl bg-white border-2 border-red-300 hover:bg-red-50 font-black text-red-900 shadow transition">${step}</button>
+      document.getElementById('seqPool').innerHTML = seqShuffled.map((step, idx) => `
+        <button type="button" onclick="pickSeq(${idx}, this)" class="p-4 rounded-2xl bg-white border-2 border-red-300 hover:bg-red-50 font-black text-red-900 shadow transition">${escapeHtml(step)}</button>
       `).join('');
     }
-    function pickSeq(step, btn) {
-      if (seqPicked.includes(step)) return;
+    function pickSeq(idx, btn) {
+      const step = seqShuffled[idx];
+      if (!step || seqPicked.includes(step)) return;
       playClick();
       seqPicked.push(step);
       btn.disabled = true;
       btn.classList.add('opacity-40');
       document.getElementById('seqSelected').innerHTML = seqPicked.map((s, i) => `
-        <span class="px-4 py-2 rounded-xl bg-red-500 text-white font-bold">${i + 1}. ${s}</span>
+        <span class="px-4 py-2 rounded-xl bg-red-500 text-white font-bold">${i + 1}. ${escapeHtml(s)}</span>
       `).join('');
     }
     function checkSequence() {
@@ -1567,48 +1866,80 @@
       { q: '熄滅酒精燈時，正確的方法是？', opts: ['用嘴巴用力吹熄', '用濕抹布拍打', '用燈罩蓋熄', '用另一盞酒精燈碰觸'], ans: 2 },
       { q: '破損的玻璃器皿或使用過的解剖刀片應丟棄於何處？', opts: ['一般垃圾桶', '紙類回收箱', '專用的防穿刺尖銳廢棄物收集桶', '放在實驗桌抽屜'], ans: 2 }
     ];
+
     let quizQuestions = [...DEFAULT_QUIZ_QUESTIONS];
     let currentQuizQuestions = [];
     let lastCorrect = 0, lastScore = 0, lastAnswers = [];
     let questionBankLoaded = false;
     let isLoadingQuestions = false;
 
-    // 從 Google 試算表「題庫」工作表載入最新題庫（含防止重複請求鎖與自動重試）
-    async function loadQuestionsFromSheet(forceRefresh = false) {
+    function setQuizBankStatusText(text) {
       const statusBox = document.getElementById('quizBankStatus');
       const statusText = document.getElementById('quizBankStatusText');
+      if (text) {
+        statusText.textContent = text;
+        statusBox.classList.remove('hidden');
+      }
+    }
+
+    /**
+     * 從 Google 試算表「題庫」工作表載入最新題庫（搭配版本號 qVer，避免 200 人重複下載）
+     */
+    async function loadQuestionsFromSheet(forceRefresh = false) {
       if (isLoadingQuestions) return;
       if (questionBankLoaded && !forceRefresh) return;
 
+      const cachedBank = !forceRefresh ? loadCachedQuestionBank() : null;
       isLoadingQuestions = true;
-      statusBox.classList.remove('hidden');
-      statusText.textContent = '正在從 Google 試算表「題庫」工作表載入題庫...';
+      setQuizBankStatusText(forceRefresh ? '正在強制同步 Google 試算表「題庫」工作表...' : '正在確認 Google 試算表「題庫」最新版本...');
+
       try {
         const params = new URLSearchParams({
           action: 'getQuestions',
-          sheetName: CONFIG.QUESTION_SHEET_NAME
+          sheetName: CONFIG.QUESTION_SHEET_NAME,
+          clientQVer: cachedBank ? cachedBank.qVer : ''
         });
         const result = await fetchJsonWithRetry(`${CONFIG.GAS_WEB_APP_URL}?${params.toString()}`, {
           method: 'GET',
           redirect: 'follow'
-        }, 3, 12000);
-        if (result && result.status === 'success' && Array.isArray(result.questions) && result.questions.length > 0) {
-          quizQuestions = result.questions;
-          questionBankLoaded = true;
-          statusText.textContent = `已成功同步試算表題庫（共 ${quizQuestions.length} 題，每次隨機抽取 10 題作答）。`;
-          if (forceRefresh) {
-            playCorrect();
-            resetQuizUI();
-            showMessage('✅ 題庫同步完成', `已成功從 Google 試算表載入 ${quizQuestions.length} 題並重新亂數出題！`);
-          } else {
-            resetQuizUI();
+        }, {
+          maxRetries: 3,
+          timeoutMs: 11000,
+          baseDelayMs: 700
+        });
+
+        if (result && result.status === 'success') {
+          if (result.notModified && cachedBank) {
+            quizQuestions = cachedBank.questions;
+            questionBankLoaded = true;
+            setQuizBankStatusText(`已使用快取最新題庫（共 ${quizQuestions.length} 題，每次隨機抽取 ${Math.min(10, quizQuestions.length)} 題作答）。`);
+            return;
           }
-          return;
+          if (Array.isArray(result.questions) && result.questions.length > 0) {
+            quizQuestions = result.questions;
+            questionBankLoaded = true;
+            if (result.qVer) {
+              saveCachedQuestionBank(result.qVer, result.questions);
+            }
+            setQuizBankStatusText(`已成功同步試算表題庫（共 ${quizQuestions.length} 題，每次隨機抽取 ${Math.min(10, quizQuestions.length)} 題作答）。`);
+            resetQuizUI();
+            if (forceRefresh) {
+              playCorrect();
+              showMessage('✅ 題庫同步完成', `已成功從 Google 試算表載入 ${quizQuestions.length} 題並重新亂數出題！`);
+            }
+            return;
+          }
         }
         throw new Error('empty');
       } catch (err) {
-        quizQuestions = [...DEFAULT_QUIZ_QUESTIONS];
-        statusText.textContent = `目前使用內建題庫（共 ${quizQuestions.length} 題；無法連線試算表「題庫」工作表）。`;
+        if (cachedBank && cachedBank.questions.length > 0) {
+          quizQuestions = cachedBank.questions;
+          questionBankLoaded = true;
+          setQuizBankStatusText(`目前使用本機快取題庫（共 ${quizQuestions.length} 題；暫時無法連線試算表確認更新）。`);
+        } else {
+          quizQuestions = [...DEFAULT_QUIZ_QUESTIONS];
+          setQuizBankStatusText(`目前使用內建題庫（共 ${quizQuestions.length} 題；無法連線試算表「題庫」工作表）。`);
+        }
         if (forceRefresh) {
           playWrong();
           showMessage('⚠️ 無法同步題庫', '連線至 Google 試算表「題庫」工作表失敗，請確認網路狀態與 GAS 部署是否已更新。');
@@ -1628,23 +1959,6 @@
       const chars = Array.from(str);
       chars[1] = 'O';
       return chars.join('');
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function escapeCsvField(val) {
-      const s = String(val === null || val === undefined ? '' : val);
-      if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
-        return `"${s.replace(/"/g, '""')}"`;
-      }
-      return s;
     }
 
     function openExportModal() {
@@ -1689,7 +2003,11 @@
         const result = await fetchJsonWithRetry(`${CONFIG.GAS_WEB_APP_URL}?${params.toString()}`, {
           method: 'GET',
           redirect: 'follow'
-        }, 3, 15000);
+        }, {
+          maxRetries: 3,
+          timeoutMs: 15000,
+          baseDelayMs: 900
+        });
 
         if (!result || result.status !== 'success' || !Array.isArray(result.roster)) {
           throw new Error(result ? result.message : '無法取得名單');
@@ -1830,7 +2148,7 @@
       addLog(`管理員匯出名單 CSV：${fileClassLabel}（共 ${filtered.length} 筆）`);
     }
 
-    // 匯入新題庫視窗控制
+    // ==================== 管理員：匯入新題庫視窗控制 ====================
     function openImportModal() {
       playClick();
       document.getElementById('importStatus').classList.add('hidden');
@@ -1838,6 +2156,33 @@
     }
     function closeImportModal() {
       document.getElementById('importModal').classList.add('hidden');
+    }
+
+    /**
+     * 解析單行 CSV 欄位（支援雙引號包住內含逗號的文字，並相容全形逗號）
+     */
+    function splitCsvLine(line) {
+      const cols = [];
+      let current = '';
+      let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"';
+            i++;
+          } else {
+            inQuotes = !inQuotes;
+          }
+        } else if (!inQuotes && (ch === ',' || ch === '，')) {
+          cols.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      cols.push(current.trim());
+      return cols;
     }
 
     function parseImportedQuestions(rawText) {
@@ -1867,12 +2212,12 @@
       const map = { A: 0, B: 1, C: 2, D: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
       const list = [];
       for (const line of lines) {
-        const cols = line.split(/,|，/).map(c => c.trim());
+        const cols = splitCsvLine(line);
         if (cols.length < 6) continue;
         // 略過標題列
         if (cols[0] === '題目' && cols[1].includes('選項')) continue;
         const ansRaw = cols[5].toUpperCase();
-        const ansIdx = map.hasOwnProperty(ansRaw) ? map[ansRaw] : 0;
+        const ansIdx = Object.prototype.hasOwnProperty.call(map, ansRaw) ? map[ansRaw] : 0;
         list.push({
           q: cols[0],
           opts: [cols[1], cols[2], cols[3], cols[4]],
@@ -1924,7 +2269,11 @@
             mode,
             questions: parsedList
           })
-        }, 3, 15000);
+        }, {
+          maxRetries: 3,
+          timeoutMs: 18000,
+          baseDelayMs: 1000
+        });
 
         if (!result || result.status !== 'success') {
           throw new Error(result ? result.message : '匯入失敗');
@@ -1937,7 +2286,7 @@
         setTimeout(() => {
           closeImportModal();
           loadQuestionsFromSheet(true);
-        }, 1200);
+        }, 1000);
       } catch (err) {
         playWrong();
         statusEl.className = 'text-sm font-bold p-3 rounded-xl bg-rose-100 text-rose-800 border border-rose-300';
@@ -1948,6 +2297,7 @@
       }
     }
 
+    // ==================== 測驗洗牌、作答與批改 ====================
     // Fisher-Yates 洗牌演算法：用於亂數打散題目與選項順序
     function shuffleArray(arr) {
       const copy = [...arr];
@@ -1958,7 +2308,7 @@
       return copy;
     }
 
-    // 產生亂數排列的題組（從試算表題庫隨機抽取最多 10 題，並亂數調整各題選項順序）
+    // 產生亂數排列的題組（從題庫隨機抽取最多 10 題，並亂數調整各題選項順序）
     function buildShuffledQuiz() {
       const pool = shuffleArray(quizQuestions).slice(0, 10);
       currentQuizQuestions = pool.map((item, origIdx) => {
@@ -1980,12 +2330,12 @@
       buildShuffledQuiz();
       document.getElementById('quizForm').innerHTML = currentQuizQuestions.map((item, idx) => `
         <div class="p-5 rounded-2xl bg-slate-50 border-2 border-slate-200" id="qCard${idx}">
-          <div class="text-lg font-black text-slate-800 mb-3">${idx + 1}. ${item.q}</div>
+          <div class="text-lg font-black text-slate-800 mb-3">${idx + 1}. ${escapeHtml(item.q)}</div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             ${item.opts.map((opt, oi) => `
               <label class="quiz-opt-label flex items-center gap-3 p-3 rounded-xl bg-white border-2 border-slate-200 hover:border-sky-400 cursor-pointer transition">
                 <input type="radio" name="q${idx}" value="${oi}" class="w-5 h-5 accent-sky-600" />
-                <span class="text-base font-medium">${String.fromCharCode(65 + oi)}. ${opt}</span>
+                <span class="text-base font-medium">${String.fromCharCode(65 + oi)}. ${escapeHtml(opt)}</span>
               </label>
             `).join('')}
           </div>
@@ -2028,10 +2378,14 @@
     }
 
     function gradeQuiz() {
+      const totalQ = currentQuizQuestions.length || 1;
       let correct = 0;
+      let unanswered = 0;
       const pickedAnswers = [];
+
       for (let i = 0; i < currentQuizQuestions.length; i++) {
         const picked = document.querySelector(`input[name="q${i}"]:checked`);
+        if (!picked) unanswered++;
         pickedAnswers.push(picked ? Number(picked.value) : null);
         const ansDiv = document.getElementById(`qAns${i}`);
         ansDiv.classList.remove('hidden');
@@ -2046,14 +2400,15 @@
           ansDiv.textContent = `❌ 答錯囉！正確答案為：${rightText}`;
         }
       }
+
       lastCorrect = correct;
-      lastScore = correct * 10;
+      lastScore = totalQ === 10 ? correct * 10 : Math.round((correct / totalQ) * 100);
       lastAnswers = pickedAnswers;
       const passed = lastScore >= 80;
       if (state.bestQuizScore === null || lastScore > state.bestQuizScore) state.bestQuizScore = lastScore;
       state.lastQuizCorrect = correct;
       if (passed) state.quizDone = true;
-      addLog(`完成 10 題測驗：答對 ${correct} 題，得分 ${lastScore} 分（${passed ? '已過關' : '未達 80 分'}）。`);
+      addLog(`完成 ${totalQ} 題測驗：答對 ${correct} 題，得分 ${lastScore} 分（${passed ? '已過關' : '未達 80 分'}）。`, true);
 
       // 答題後鎖定題目與交卷按鈕
       setQuizLocked(true);
@@ -2062,19 +2417,25 @@
       const passBanner = document.getElementById('passBanner');
       const retryBtn = document.getElementById('retryQuizBtn');
       resultBox.classList.remove('hidden');
-      document.getElementById('quizScoreText').textContent = `測驗結果：共答對 ${correct} / 10 題，總分 ${lastScore} 分！`;
+      const unansweredNote = unanswered > 0 ? `（含 ${unanswered} 題未作答）` : '';
+      document.getElementById('quizScoreText').textContent = `測驗結果：共答對 ${correct} / ${totalQ} 題${unansweredNote}，總分 ${lastScore} 分！`;
 
       if (passed) {
         playCorrect();
         retryBtn.classList.add('hidden');
         passBanner.classList.remove('hidden');
         document.getElementById('sheetSubmitStatus').textContent = '🎉 恭喜通過 80 分及格門檻！系統正在自動送交成績至 Google 試算表...';
-        submitToGoogleSheet(false);
         showMessage(
           '🎉 恭喜過關！',
-          `您的測驗成績為 ${lastScore} 分（答對 ${correct} / 10 題），已達 80 分及格門檻！系統正在送交成績至試算表，請稍候確認送交狀態。`,
-          { showLogout: true, closeText: '留在此頁確認送交' }
+          `您的測驗成績為 ${lastScore} 分（答對 ${correct} / ${totalQ} 題），已達 80 分及格門檻！正在送交成績至 Google 試算表，請稍候勿關閉視窗。`,
+          {
+            showLogout: true,
+            logoutDisabled: true,
+            logoutLabel: '<i class="fa-solid fa-spinner fa-spin"></i> 送交成績中...',
+            closeText: '留在此頁確認送交'
+          }
         );
+        submitToGoogleSheet(false);
       } else {
         playWrong();
         passBanner.classList.add('hidden');
@@ -2085,22 +2446,22 @@
       saveState();
     }
 
+    /**
+     * 提交過關成績至 Google 試算表（含唯一 submissionId 防重複寫入、高併發退避重試與本機暫存補送）
+     */
     async function submitToGoogleSheet(isManualRetry = false) {
+      if (isSubmittingGrade) return;
+      const savedPending = getPendingSubmission();
       const u = state.user;
-      if (!u.name) {
+
+      if (!savedPending && (!u || !u.name)) {
         playWrong();
         showMessage('請先登入', '請先回「關卡 0：登入與地圖」填寫姓名與班級座號後再提交！');
         return;
       }
-      const statusEl = document.getElementById('sheetSubmitStatus');
-      const resubmitBtn = document.getElementById('manualResubmitBtn');
-      resubmitBtn.classList.add('hidden');
-      statusEl.textContent = isManualRetry
-        ? '正在重新傳送成績至 Google 試算表「記錄」工作表，請稍候...'
-        : '正在傳送資料至 Google 試算表「記錄」工作表...';
 
-      const savedPending = JSON.parse(localStorage.getItem(PENDING_SUBMISSION_KEY) || 'null');
       const payload = (isManualRetry && savedPending) ? savedPending : {
+        submissionId: generateSubmissionId(),
         timestamp: new Date().toLocaleString('zh-TW'),
         role: u.role,
         className: u.className,
@@ -2111,8 +2472,24 @@
         answers: lastAnswers
       };
 
-      // 先暫存於本機，確保失敗時可重送
-      localStorage.setItem(PENDING_SUBMISSION_KEY, JSON.stringify(payload));
+      // 先暫存於本機（保留同一組 submissionId），確保斷線或重試也不遺失或重複
+      try {
+        localStorage.setItem(PENDING_SUBMISSION_KEY, JSON.stringify(payload));
+      } catch (err) {
+        // 忽略容量限制錯誤
+      }
+
+      const statusEl = document.getElementById('sheetSubmitStatus');
+      const resubmitBtn = document.getElementById('manualResubmitBtn');
+      const bannerRetryBtn = document.getElementById('pendingBannerRetryBtn');
+      isSubmittingGrade = true;
+      resubmitBtn.classList.add('hidden');
+      if (bannerRetryBtn) bannerRetryBtn.disabled = true;
+      updatePendingSubmitBanner();
+
+      statusEl.textContent = isManualRetry
+        ? '正在重新傳送成績至 Google 試算表「記錄」工作表，請稍候...'
+        : '正在傳送資料至 Google 試算表「記錄」工作表...';
 
       try {
         const result = await fetchJsonWithRetry(CONFIG.GAS_WEB_APP_URL, {
@@ -2120,7 +2497,16 @@
           redirect: 'follow',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
-        }, 3, 15000);
+        }, {
+          maxRetries: 4,
+          timeoutMs: 18000,
+          baseDelayMs: 1200,
+          onRetry: (nextAttempt, maxAttempts) => {
+            const retryMsg = `同時交卷人數較多，系統自動排隊傳送中（第 ${nextAttempt}/${maxAttempts} 次），請稍候勿關閉視窗...`;
+            statusEl.textContent = retryMsg;
+            updateOpenModalLogoutState(true, '<i class="fa-solid fa-spinner fa-spin"></i> 排隊送交中...', retryMsg);
+          }
+        });
 
         if (!result || result.status !== 'success') {
           throw new Error(result ? result.message : 'Write failed');
@@ -2128,29 +2514,40 @@
 
         localStorage.removeItem(PENDING_SUBMISSION_KEY);
         playCorrect();
-        statusEl.textContent = `✅ 成績已成功寫入 Google 試算表！（${payload.timestamp}｜${payload.name}｜答對 ${payload.correctCount} 題，總分 ${payload.score} 分）`;
+        const doneMsg = `✅ 成績已成功寫入 Google 試算表！（${payload.timestamp}｜${payload.name}｜答對 ${payload.correctCount} 題，總分 ${payload.score} 分）`;
+        statusEl.textContent = doneMsg;
         addLog(`成績已成功寫入 Google 試算表：${payload.name}（答對 ${payload.correctCount} 題）`);
+        updateOpenModalLogoutState(
+          false,
+          '<i class="fa-solid fa-right-from-bracket"></i> 安全登出',
+          `恭喜！${payload.name} 的成績（${payload.score} 分）已確認寫入 Google 試算表，現在可以安心登出了！`
+        );
       } catch (err) {
         playWrong();
-        statusEl.textContent = '⚠️ 目前同時交卷人數較多或網路異常，成績尚未寫入試算表（已暫存於本機）。請勿關閉視窗，稍候點擊下方「重新送出成績」按鈕！';
+        const failMsg = '⚠️ 目前同時交卷人數較多或網路異常，成績尚未寫入試算表（已安全暫存於本機）。請勿清除瀏覽器資料，稍候點擊「重新送出成績」按鈕！';
+        statusEl.textContent = failMsg;
         resubmitBtn.classList.remove('hidden');
+        updateOpenModalLogoutState(
+          false,
+          '<i class="fa-solid fa-right-from-bracket"></i> 登出',
+          '目前系統忙碌，成績尚未確認寫入（已暫存於本機）。建議您先按「留在此頁確認送交」，稍候幾秒再點擊「重新送出成績」。'
+        );
+      } finally {
+        isSubmittingGrade = false;
+        if (bannerRetryBtn) bannerRetryBtn.disabled = false;
+        updatePendingSubmitBanner();
       }
     }
 
     // ==================== 登出並回到登入介面 ====================
     function logoutAndReturnToLogin() {
+      if (isSubmittingGrade) {
+        playWrong();
+        showMessage('成績送交中', '您的過關成績正在寫入 Google 試算表，請稍候數秒待送交完成後再登出！');
+        return;
+      }
       playClick();
-      state = {
-        user: { role: '高一學生', className: '', seat: '', name: '', isAdmin: false },
-        lessonsCompleted: [],
-        gamesCompleted: {},
-        bestQuizScore: null,
-        lastQuizCorrect: null,
-        quizDone: false,
-        geminiLoggedIn: false,
-        aiHistory: [],
-        logs: []
-      };
+      state = createDefaultState();
       cachedRosterForExport = [];
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(PENDING_SUBMISSION_KEY);
@@ -2172,8 +2569,21 @@
       showMessage('已登出', '您已成功登出並返回登入介面，下次進入請重新登入。');
     }
 
+    // 避免學生在送交成績中或尚有未補送成績時不小心關閉分頁
+    window.addEventListener('beforeunload', (e) => {
+      if (isSubmittingGrade || getPendingSubmission()) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
     // ==================== 初始化 ====================
     window.addEventListener('DOMContentLoaded', () => {
+      // 啟動時先載入本機快取題庫，避免重新整理後閃回預設題庫
+      const cachedBank = loadCachedQuestionBank();
+      if (cachedBank) {
+        quizQuestions = cachedBank.questions;
+      }
       renderGHSFlipCards();
       initHazardGame();
       initMemoryGame();
