@@ -601,6 +601,9 @@
             <button type="button" id="adminReloadBtn" onclick="loadQuestionsFromSheet(true)" class="hidden px-4 py-2 rounded-xl bg-indigo-500 hover:bg-indigo-600 text-white text-sm font-black shadow transition flex items-center gap-1.5">
               <i class="fa-solid fa-arrows-rotate"></i> 同步試算表題庫
             </button>
+            <button type="button" id="adminExportBtn" onclick="openExportModal()" class="hidden px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-black shadow transition flex items-center gap-1.5">
+              <i class="fa-solid fa-file-export"></i> 匯出班級名單
+            </button>
           </div>
         </div>
 
@@ -693,6 +696,64 @@
     </div>
   </div>
 
+  <!-- ==================== ADMIN EXPORT CLASS ROSTER MODAL ==================== -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-6 shadow-2xl space-y-4 border-t-8 border-teal-600 pop-in max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-black text-teal-900 flex items-center gap-2">
+          <i class="fa-solid fa-file-export"></i> 匯出班級過關名單（CSV）
+        </h3>
+        <button type="button" onclick="closeExportModal()" class="text-slate-400 hover:text-slate-700 text-2xl font-black leading-none">&times;</button>
+      </div>
+
+      <p class="text-sm text-slate-600 leading-relaxed">
+        從 Google 試算表「名單」工作表即時讀取，選擇班級後可預覽並下載 CSV 檔案（匯出欄位：<strong>班級、座號、姓名〔第2個字自動變為O〕、過關</strong>）。
+      </p>
+
+      <!-- Class Selector & Reload -->
+      <div class="flex flex-wrap items-end gap-3 bg-teal-50 p-4 rounded-2xl border border-teal-200">
+        <div class="flex-1 min-w-[180px]">
+          <label for="exportClassSelect" class="block text-sm font-black text-teal-900 mb-1">選擇要匯出的班級</label>
+          <select id="exportClassSelect" onchange="renderExportPreview()" class="w-full px-4 py-2.5 rounded-xl border-2 border-teal-300 bg-white focus:border-teal-600 focus:outline-none font-bold text-slate-800">
+            <option value="">載入名單中...</option>
+          </select>
+        </div>
+        <button type="button" id="reloadRosterBtn" onclick="loadRosterForExport(true)" class="px-4 py-2.5 rounded-xl bg-white hover:bg-teal-100 text-teal-800 border-2 border-teal-300 font-black text-sm transition flex items-center gap-1.5">
+          <i class="fa-solid fa-arrows-rotate"></i> 重新讀取名單
+        </button>
+        <button type="button" id="downloadRosterCsvBtn" onclick="downloadFilteredRosterCsv()" disabled class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-black text-sm shadow transition flex items-center gap-1.5">
+          <i class="fa-solid fa-download"></i> 匯出並下載 CSV
+        </button>
+      </div>
+
+      <div id="exportStatus" class="hidden text-sm font-bold p-3 rounded-xl"></div>
+
+      <!-- Summary & Live Preview Table -->
+      <div id="exportSummary" class="hidden text-sm font-bold text-slate-700 px-1 flex flex-wrap items-center justify-between gap-2">
+        <span id="exportSummaryText"></span>
+        <span class="text-xs text-slate-500">※ 下載檔為 UTF-8 BOM 格式，可用 Excel 直接開啟不亂碼</span>
+      </div>
+
+      <div id="exportPreviewWrap" class="hidden flex-1 overflow-y-auto border-2 border-slate-200 rounded-2xl max-h-[40vh]">
+        <table class="w-full text-left border-collapse text-sm">
+          <thead class="bg-teal-600 text-white sticky top-0">
+            <tr>
+              <th class="p-2.5 font-black">班級</th>
+              <th class="p-2.5 font-black">座號</th>
+              <th class="p-2.5 font-black">姓名（遮罩）</th>
+              <th class="p-2.5 font-black">過關</th>
+            </tr>
+          </thead>
+          <tbody id="exportPreviewBody" class="divide-y divide-slate-200 bg-white"></tbody>
+        </table>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeExportModal()" class="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-black transition">關閉</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== JAVASCRIPT ==================== -->
   <script>
     // =========================================================================
@@ -703,7 +764,7 @@
       TARGET_SHEET_NAME: "記錄",
       ROSTER_SHEET_NAME: "名單",
       QUESTION_SHEET_NAME: "題庫",
-      GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbyNoB-5JSNmBoOYa-mVdOpp1v4kU5nbI1-a90NM5LT2snUA-qgT5KW08QsErP0XQudvkQ/exec",
+      GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbwwBi9rljdgPT6dart6kmp41cfxaX4aWNuEKOkulrcj9fwV1aAY-U1L1ltLfGeKBsieLA/exec",
       USE_LOCAL_TEST_ROSTER: false
     };
 
@@ -792,7 +853,7 @@
     // ==================== 學習歷程與闖關狀態 (localStorage) ====================
     const STORAGE_KEY = 'nankan_lab_safety_quest_v2';
     let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
-      user: { role: '高一學生', className: '', seat: '', name: '' },
+      user: { role: '高一學生', className: '', seat: '', name: '', isAdmin: false },
       lessonsCompleted: [],
       gamesCompleted: {},
       bestQuizScore: null,
@@ -819,8 +880,9 @@
       return Boolean(state.user && state.user.name);
     }
     function isAdminUser() {
-      return Boolean(
-        state.user &&
+      if (!state.user) return false;
+      if (state.user.isAdmin === true) return true;
+      return (
         state.user.role === '新進教師' &&
         String(state.user.name || '').trim().toLowerCase() === 'admin'
       );
@@ -905,9 +967,9 @@
         return;
       }
 
-      // 新進教師 admin 管理員模式：直接打通所有關卡，並解鎖第 3 關題庫匯入功能
+      // 內建後備管理員模式（若尚未在試算表新增 ADMIN 帳號，仍可使用新進教師 admin 登入）
       if (currentRole === 'teacher' && name.toLowerCase() === 'admin') {
-        state.user = { role: '新進教師', className: '教師', seat: '-', name: 'admin' };
+        state.user = { role: '新進教師', className: '教師', seat: '-', name: name, isAdmin: true };
         state.lessonsCompleted = [1, 2, 3, 4];
         state.gamesCompleted = {
           game1: '完成 (6/6)',
@@ -919,8 +981,8 @@
         state.lastQuizCorrect = null;
         state.quizDone = false;
         resetQuizUI();
-        addLog('管理員登入：新進教師 admin（已打通所有關卡並開啟題庫匯入權限）');
-        document.getElementById('identityStatusText').textContent = '已以管理員身分登入：新進教師｜admin（所有關卡已打通，可前往第 3 關匯入或同步題庫）。';
+        addLog(`管理員登入：新進教師 ${name}（已打通所有關卡並開啟管理員權限）`);
+        document.getElementById('identityStatusText').textContent = `已以管理員身分登入：新進教師｜${name}（所有關卡已打通，可前往第 3 關管理題庫與匯出班級名單）。`;
         document.getElementById('identityStatus').classList.remove('hidden');
         playCorrect();
         saveState();
@@ -935,9 +997,6 @@
       submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 驗證中...';
 
       try {
-        let verified = false;
-        let passed = false;
-
         // 正式連線至 Google 試算表 GAS 名單驗證（含自動重試與逾時保護）
         const params = new URLSearchParams({
           action: 'verify',
@@ -951,8 +1010,10 @@
           method: 'GET',
           redirect: 'follow'
         }, 3, 10000);
-        verified = Boolean(result.verified);
-        passed = Boolean(result.passed);
+
+        const verified = Boolean(result.verified);
+        const passed = Boolean(result.passed);
+        const isAdminFromSheet = Boolean(result.isAdmin);
 
         if (!verified) {
           playWrong();
@@ -960,7 +1021,30 @@
           return;
         }
 
-        state.user = { role: roleLabel, className, seat, name };
+        // 若試算表「名單」標記為 ADMIN / 管理員，直接賦予完整管理員權限
+        if (isAdminFromSheet) {
+          state.user = { role: roleLabel, className, seat, name, isAdmin: true };
+          state.lessonsCompleted = [1, 2, 3, 4];
+          state.gamesCompleted = {
+            game1: '完成 (6/6)',
+            game2: '完成',
+            game3: '完成 (3/3)',
+            game4: '完成 (正確)'
+          };
+          state.bestQuizScore = null;
+          state.lastQuizCorrect = null;
+          state.quizDone = false;
+          resetQuizUI();
+          addLog(`試算表管理員登入：${roleLabel} ${name}（已打通所有關卡並開啟管理員權限）`);
+          document.getElementById('identityStatusText').textContent = `已以管理員身分登入：${roleLabel}｜${name}（所有關卡已打通，可前往第 3 關管理題庫與匯出班級名單）。`;
+          document.getElementById('identityStatus').classList.remove('hidden');
+          playCorrect();
+          saveState();
+          loadQuestionsFromSheet(false);
+          return;
+        }
+
+        state.user = { role: roleLabel, className, seat, name, isAdmin: false };
         const txt = `${state.user.role}｜${className}${seat !== '-' ? ' ' + seat + '號' : ''} ${name}`;
 
         if (passed) {
@@ -1081,11 +1165,13 @@
       }
 
       // 右上角身分顯示：登入時顯示，未登入/登出時徹底隱藏並重置文字
+      const adminMode = isAdminUser();
       const userBadge = document.getElementById('userBadge');
       const userBadgeText = document.getElementById('userBadgeText');
       const headerLogoutBtn = document.getElementById('headerLogoutBtn');
       if (logged) {
-        userBadgeText.textContent = `${state.user.role}｜${state.user.className}${state.user.seat !== '-' ? ' ' + state.user.seat + '號' : ''} ${state.user.name}`;
+        const adminTag = adminMode ? ' [管理員]' : '';
+        userBadgeText.textContent = `${state.user.role}｜${state.user.className}${state.user.seat !== '-' ? ' ' + state.user.seat + '號' : ''} ${state.user.name}${adminTag}`;
         userBadge.classList.remove('hidden');
         userBadge.classList.add('flex');
         if (headerLogoutBtn) {
@@ -1102,12 +1188,13 @@
         }
       }
 
-      // 管理員按鈕顯示控制（僅限新進教師 admin）
-      const adminMode = isAdminUser();
+      // 管理員按鈕顯示控制（支援試算表設定的 ADMIN 帳號與內建 admin）
       const adminImportBtn = document.getElementById('adminImportBtn');
       const adminReloadBtn = document.getElementById('adminReloadBtn');
+      const adminExportBtn = document.getElementById('adminExportBtn');
       if (adminImportBtn) adminImportBtn.classList.toggle('hidden', !adminMode);
       if (adminReloadBtn) adminReloadBtn.classList.toggle('hidden', !adminMode);
+      if (adminExportBtn) adminExportBtn.classList.toggle('hidden', !adminMode);
     }
 
     function setNavState(tabId, unlocked, completed, defaultIcon) {
@@ -1531,6 +1618,218 @@
       }
     }
 
+    // ==================== 管理員：匯出班級過關名單功能 ====================
+    let cachedRosterForExport = [];
+
+    // 姓名遮罩：第二個字變成 O（例如：王小明 -> 王O明、王明 -> 王O）
+    function maskSecondChar(name) {
+      const str = String(name || '').trim();
+      if (str.length < 2) return str;
+      const chars = Array.from(str);
+      chars[1] = 'O';
+      return chars.join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeCsvField(val) {
+      const s = String(val === null || val === undefined ? '' : val);
+      if (s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')) {
+        return `"${s.replace(/"/g, '""')}"`;
+      }
+      return s;
+    }
+
+    function openExportModal() {
+      if (!isAdminUser()) {
+        playWrong();
+        showMessage('🔒 權限不足', '此功能僅限管理員（ADMIN）帳號使用。');
+        return;
+      }
+      playClick();
+      document.getElementById('exportModal').classList.remove('hidden');
+      loadRosterForExport(false);
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportModal').classList.add('hidden');
+    }
+
+    async function loadRosterForExport(forceReload = false) {
+      const statusEl = document.getElementById('exportStatus');
+      const selectEl = document.getElementById('exportClassSelect');
+      const dlBtn = document.getElementById('downloadRosterCsvBtn');
+      const reloadBtn = document.getElementById('reloadRosterBtn');
+
+      if (cachedRosterForExport.length > 0 && !forceReload) {
+        populateClassOptions();
+        renderExportPreview();
+        return;
+      }
+
+      reloadBtn.disabled = true;
+      dlBtn.disabled = true;
+      statusEl.className = 'text-sm font-bold p-3 rounded-xl bg-sky-50 text-sky-800 border border-sky-200';
+      statusEl.textContent = '正在從 Google 試算表「名單」工作表讀取資料...';
+      statusEl.classList.remove('hidden');
+      selectEl.innerHTML = '<option value="">讀取中...</option>';
+
+      try {
+        const params = new URLSearchParams({
+          action: 'getRoster',
+          sheetName: CONFIG.ROSTER_SHEET_NAME
+        });
+        const result = await fetchJsonWithRetry(`${CONFIG.GAS_WEB_APP_URL}?${params.toString()}`, {
+          method: 'GET',
+          redirect: 'follow'
+        }, 3, 15000);
+
+        if (!result || result.status !== 'success' || !Array.isArray(result.roster)) {
+          throw new Error(result ? result.message : '無法取得名單');
+        }
+
+        cachedRosterForExport = result.roster;
+        populateClassOptions();
+        statusEl.className = 'text-sm font-bold p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
+        statusEl.textContent = `✅ 已成功讀取名單，共 ${cachedRosterForExport.length} 筆資料。`;
+        renderExportPreview();
+      } catch (err) {
+        playWrong();
+        statusEl.className = 'text-sm font-bold p-3 rounded-xl bg-rose-100 text-rose-800 border border-rose-300';
+        statusEl.textContent = '⚠️ 讀取試算表名單失敗，請確認 GAS 程式碼已更新並重新部署網頁應用程式。';
+        selectEl.innerHTML = '<option value="">讀取失敗</option>';
+      } finally {
+        reloadBtn.disabled = false;
+      }
+    }
+
+    function populateClassOptions() {
+      const selectEl = document.getElementById('exportClassSelect');
+      const prevVal = selectEl.value;
+      const classSet = new Set();
+      cachedRosterForExport.forEach(item => {
+        const cls = String(item.className || '').trim();
+        if (cls) classSet.add(cls);
+      });
+      const classes = Array.from(classSet).sort((a, b) => a.localeCompare(b, 'zh-Hant', { numeric: true }));
+
+      let optionsHtml = '<option value="__ALL__">全部班級</option>';
+      classes.forEach(cls => {
+        optionsHtml += `<option value="${escapeHtml(cls)}">${escapeHtml(cls)}</option>`;
+      });
+      selectEl.innerHTML = optionsHtml;
+
+      if (prevVal && (prevVal === '__ALL__' || classes.includes(prevVal))) {
+        selectEl.value = prevVal;
+      } else if (classes.length > 0) {
+        selectEl.value = classes[0];
+      } else {
+        selectEl.value = '__ALL__';
+      }
+    }
+
+    function getFilteredRosterForExport() {
+      const selectedClass = document.getElementById('exportClassSelect').value;
+      if (!selectedClass) return [];
+      const list = selectedClass === '__ALL__'
+        ? [...cachedRosterForExport]
+        : cachedRosterForExport.filter(item => String(item.className || '').trim() === selectedClass);
+
+      // 依班級與座號數字排序
+      return list.sort((a, b) => {
+        const cCmp = String(a.className || '').localeCompare(String(b.className || ''), 'zh-Hant', { numeric: true });
+        if (cCmp !== 0) return cCmp;
+        const sA = parseInt(a.seat, 10);
+        const sB = parseInt(b.seat, 10);
+        if (!isNaN(sA) && !isNaN(sB)) return sA - sB;
+        return String(a.seat || '').localeCompare(String(b.seat || ''), 'zh-Hant', { numeric: true });
+      });
+    }
+
+    function renderExportPreview() {
+      const filtered = getFilteredRosterForExport();
+      const summaryEl = document.getElementById('exportSummary');
+      const summaryText = document.getElementById('exportSummaryText');
+      const wrapEl = document.getElementById('exportPreviewWrap');
+      const tbody = document.getElementById('exportPreviewBody');
+      const dlBtn = document.getElementById('downloadRosterCsvBtn');
+
+      if (filtered.length === 0) {
+        summaryEl.classList.add('hidden');
+        wrapEl.classList.add('hidden');
+        dlBtn.disabled = true;
+        return;
+      }
+
+      const passCount = filtered.filter(item => Boolean(item.passed)).length;
+      const selectedClass = document.getElementById('exportClassSelect').value;
+      const label = selectedClass === '__ALL__' ? '全部班級' : `班級 ${selectedClass}`;
+      summaryText.textContent = `${label}｜共 ${filtered.length} 人（已過關：${passCount} 人，未過關：${filtered.length - passCount} 人）`;
+      summaryEl.classList.remove('hidden');
+
+      tbody.innerHTML = filtered.map(item => {
+        const passText = item.passed ? '已過關' : '未過關';
+        const passClass = item.passed
+          ? 'text-emerald-700 font-black'
+          : 'text-rose-600 font-bold';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="p-2.5 font-medium">${escapeHtml(item.className)}</td>
+            <td class="p-2.5 font-medium">${escapeHtml(item.seat)}</td>
+            <td class="p-2.5 font-bold text-slate-800">${escapeHtml(maskSecondChar(item.name))}</td>
+            <td class="p-2.5 ${passClass}">${passText}</td>
+          </tr>
+        `;
+      }).join('');
+
+      wrapEl.classList.remove('hidden');
+      dlBtn.disabled = false;
+    }
+
+    function downloadFilteredRosterCsv() {
+      const filtered = getFilteredRosterForExport();
+      if (filtered.length === 0) {
+        playWrong();
+        showMessage('無資料可匯出', '目前篩選的班級沒有任何名單資料。');
+        return;
+      }
+      const selectedClass = document.getElementById('exportClassSelect').value;
+      const fileClassLabel = selectedClass === '__ALL__' ? '全部班級' : selectedClass;
+
+      const lines = ['班級,座號,姓名,過關'];
+      filtered.forEach(item => {
+        lines.push([
+          escapeCsvField(item.className),
+          escapeCsvField(item.seat),
+          escapeCsvField(maskSecondChar(item.name)),
+          escapeCsvField(item.passed ? '已過關' : '未過關')
+        ].join(','));
+      });
+
+      // 加入 UTF-8 BOM 確保 Excel 開啟繁體中文不亂碼
+      const csvContent = '\uFEFF' + lines.join('\r\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `實驗室安衛過關名單_${fileClassLabel}_${today}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      playCorrect();
+      addLog(`管理員匯出名單 CSV：${fileClassLabel}（共 ${filtered.length} 筆）`);
+    }
+
     // 匯入新題庫視窗控制
     function openImportModal() {
       playClick();
@@ -1842,7 +2141,7 @@
     function logoutAndReturnToLogin() {
       playClick();
       state = {
-        user: { role: '高一學生', className: '', seat: '', name: '' },
+        user: { role: '高一學生', className: '', seat: '', name: '', isAdmin: false },
         lessonsCompleted: [],
         gamesCompleted: {},
         bestQuizScore: null,
@@ -1852,6 +2151,7 @@
         aiHistory: [],
         logs: []
       };
+      cachedRosterForExport = [];
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(PENDING_SUBMISSION_KEY);
 
